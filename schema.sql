@@ -14,6 +14,8 @@ CREATE TABLE recipients (
     id INTEGER PRIMARY KEY,
     customer_id INTEGER NOT NULL,
     name TEXT NOT NULL,
+    payout_method TEXT NOT NULL CHECK (payout_method IN ('BANK_TRANSFER', 'MOBILE_MONEY', 'CASH_PICKUP')),
+    account_details JSON NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (customer_id, id),
     FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE
@@ -40,11 +42,11 @@ INSERT INTO customers (id, name, email) VALUES
     (2, 'Tariro Moyo', 'tariro@example.test'),
     (3, 'Kuda Ncube', 'kuda@example.test');
 
-INSERT INTO recipients (id, customer_id, name) VALUES
-    (1, 1, 'Rudo Dube'),
-    (2, 1, 'Munashe Dube'),
-    (3, 2, 'Tendai Moyo'),
-    (4, 2, 'Nyasha Moyo');
+INSERT INTO recipients (id, customer_id, name, payout_method, account_details) VALUES
+    (1, 1, 'Rudo Dube', 'BANK_TRANSFER', '{"bankName":"Demo Bank","accountName":"Rudo Dube","accountNumber":"0001234567","branchCode":"0001"}'),
+    (2, 1, 'Munashe Dube', 'MOBILE_MONEY', '{"provider":"Demo Mobile","phoneNumber":"+263771000002"}'),
+    (3, 2, 'Tendai Moyo', 'CASH_PICKUP', '{"pickupNetwork":"Demo Pickup Network","phoneNumber":"+263771000003"}'),
+    (4, 2, 'Nyasha Moyo', 'BANK_TRANSFER', '{"bankName":"Demo Bank","accountName":"Nyasha Moyo","accountNumber":"0001234564","branchCode":"0002"}');
 
 INSERT INTO transfers (customer_id, recipient_id, amount, fee, total, status, created_at) VALUES
     (1, 1, 10.00, 2.00, 12.00, 'PENDING', datetime('now', '-2 hours')),

@@ -20,6 +20,27 @@ class TransferSampleSeeder extends Seeder
         $tendai = Recipient::firstOrCreate(['customer_id' => $tariro->id, 'name' => 'Tendai Moyo']);
         $nyasha = Recipient::firstOrCreate(['customer_id' => $tariro->id, 'name' => 'Nyasha Moyo']);
 
+        $this->addSamplePayoutDetails($rudo, 'BANK_TRANSFER', [
+            'bankName' => 'Demo Bank',
+            'accountName' => 'Rudo Dube',
+            'accountNumber' => '0001234567',
+            'branchCode' => '0001',
+        ]);
+        $this->addSamplePayoutDetails($munashe, 'MOBILE_MONEY', [
+            'provider' => 'Demo Mobile',
+            'phoneNumber' => '+263771000002',
+        ]);
+        $this->addSamplePayoutDetails($tendai, 'CASH_PICKUP', [
+            'pickupNetwork' => 'Demo Pickup Network',
+            'phoneNumber' => '+263771000003',
+        ]);
+        $this->addSamplePayoutDetails($nyasha, 'BANK_TRANSFER', [
+            'bankName' => 'Demo Bank',
+            'accountName' => 'Nyasha Moyo',
+            'accountNumber' => '0001234564',
+            'branchCode' => '0002',
+        ]);
+
         $samples = [
             [$amina, $rudo, '10.00', '2.00', '12.00', 'PENDING', '2 hours'],
             [$amina, $munashe, '50.00', '2.00', '52.00', 'PAID', '1 day'],
@@ -45,5 +66,20 @@ class TransferSampleSeeder extends Seeder
                 'created_at' => now()->sub($age),
             ]);
         }
+    }
+
+    /**
+     * @param  array<string, string>  $details
+     */
+    private function addSamplePayoutDetails(Recipient $recipient, string $method, array $details): void
+    {
+        if ($recipient->payout_method !== null) {
+            return;
+        }
+
+        $recipient->forceFill([
+            'payout_method' => $method,
+            'account_details' => $details,
+        ])->save();
     }
 }

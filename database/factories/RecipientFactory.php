@@ -21,6 +21,13 @@ class RecipientFactory extends Factory
         return [
             'customer_id' => Customer::factory(),
             'name' => fake()->name(),
+            'payout_method' => 'BANK_TRANSFER',
+            'account_details' => [
+                'bankName' => 'Demo Bank',
+                'accountName' => fake()->name(),
+                'accountNumber' => fake()->numerify('##########'),
+                'branchCode' => '0001',
+            ],
         ];
     }
 }

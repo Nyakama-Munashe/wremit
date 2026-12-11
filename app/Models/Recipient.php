@@ -15,7 +15,14 @@ class Recipient extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['customer_id', 'name'];
+    protected $fillable = ['customer_id', 'name', 'payout_method', 'account_details'];
+
+    protected function casts(): array
+    {
+        return [
+            'account_details' => 'array',
+        ];
+    }
 
     public function customer(): BelongsTo
     {

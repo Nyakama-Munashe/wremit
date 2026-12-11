@@ -71,8 +71,47 @@
                     <p class="panel-description">The fee and total update as you enter an amount.</p>
 
                     <form id="transfer-form">
-                        <label class="field-label" for="recipient-select">Saved recipient</label>
+                        <div class="recipient-select-heading">
+                            <label class="field-label" for="recipient-select">Saved recipient</label>
+                            <button class="add-recipient-trigger" id="show-recipient-editor" type="button">＋ Add recipient</button>
+                        </div>
                         <select id="recipient-select" required></select>
+
+                        <section class="recipient-editor" id="recipient-editor" hidden aria-label="Add a saved recipient">
+                            <div class="recipient-editor-heading"><strong>New recipient</strong><button type="button" id="close-recipient-editor" aria-label="Close recipient form">×</button></div>
+                            <label class="field-label" for="recipient-name">Recipient name</label>
+                            <input class="detail-input" id="recipient-name" type="text" maxlength="255" placeholder="Full name" autocomplete="name">
+                            <label class="field-label" for="payout-method">Payout method</label>
+                            <select class="detail-select" id="payout-method">
+                                <option value="BANK_TRANSFER">Bank transfer</option>
+                                <option value="MOBILE_MONEY">Mobile money</option>
+                                <option value="CASH_PICKUP">Cash pickup</option>
+                            </select>
+                            <div class="payout-fields" data-payout-method="BANK_TRANSFER">
+                                <label class="field-label" for="bank-name">Bank name</label>
+                                <input class="detail-input" id="bank-name" data-required="true" type="text" maxlength="120" placeholder="Bank">
+                                <label class="field-label" for="account-name">Account name</label>
+                                <input class="detail-input" id="account-name" data-required="true" type="text" maxlength="120" placeholder="Name on account">
+                                <label class="field-label" for="account-number">Account number</label>
+                                <input class="detail-input" id="account-number" data-required="true" type="text" maxlength="64" placeholder="Account number">
+                                <label class="field-label" for="branch-code">Branch code <span class="optional-label">OPTIONAL</span></label>
+                                <input class="detail-input" id="branch-code" type="text" maxlength="64" placeholder="Branch code">
+                            </div>
+                            <div class="payout-fields" data-payout-method="MOBILE_MONEY" hidden>
+                                <label class="field-label" for="mobile-provider">Mobile money provider</label>
+                                <input class="detail-input" id="mobile-provider" data-required="true" type="text" maxlength="120" placeholder="Provider">
+                                <label class="field-label" for="mobile-phone">Phone number</label>
+                                <input class="detail-input" id="mobile-phone" data-required="true" type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567">
+                            </div>
+                            <div class="payout-fields" data-payout-method="CASH_PICKUP" hidden>
+                                <label class="field-label" for="pickup-network">Pickup network</label>
+                                <input class="detail-input" id="pickup-network" data-required="true" type="text" maxlength="120" placeholder="Pickup provider">
+                                <label class="field-label" for="pickup-phone">Phone number</label>
+                                <input class="detail-input" id="pickup-phone" data-required="true" type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567">
+                            </div>
+                            <button class="save-recipient-button" id="save-recipient" type="button">Save recipient</button>
+                            <p class="recipient-message" id="recipient-message" aria-live="polite"></p>
+                        </section>
 
                         <label class="field-label amount-label" for="amount-input">Amount <span>USD</span></label>
                         <div class="amount-input-wrap"><span>$</span><input id="amount-input" name="amount" type="number" min="10" max="1000" step="0.01" placeholder="0.00" required></div>

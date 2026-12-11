@@ -1,9 +1,3 @@
-const customers = {
-    1: { name: 'Amina Dube', recipients: [{ id: 1, name: 'Rudo Dube' }, { id: 2, name: 'Munashe Dube' }] },
-    2: { name: 'Tariro Moyo', recipients: [{ id: 3, name: 'Tendai Moyo' }, { id: 4, name: 'Nyasha Moyo' }] },
-    3: { name: 'Kuda Ncube', recipients: [] },
-};
-
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const customerSelect = document.querySelector('#customer-select');
 const recipientSelect = document.querySelector('#recipient-select');
@@ -14,6 +8,10 @@ const emptyState = document.querySelector('#empty-state');
 const notice = document.querySelector('#notice');
 const formMessage = document.querySelector('#form-message');
 const submitButton = document.querySelector('#submit-button');
+const recipientEditor = document.querySelector('#recipient-editor');
+const payoutMethodSelect = document.querySelector('#payout-method');
+const recipientMessage = document.querySelector('#recipient-message');
+let currentRecipients = [];
 
 function amountToCents(value) {
     const [dollars = '0', cents = ''] = String(value).split('.');
@@ -42,22 +40,138 @@ function setFormMessage(message, isError = false) {
     formMessage.classList.toggle('error', isError);
 }
 
-function updateRecipients() {
-    const customer = customers[customerSelect.value];
-    recipientSelect.replaceChildren();
+function payoutMethodLabel(method) {
+    return {
+        BANK_TRANSFER: 'Bank transfer',
+        MOBILE_MONEY: 'Mobile money',
+        CASH_PICKUP: 'Cash pickup',
+    }[method] ?? method;
+}
 
-    if (customer.recipients.length === 0) {
-        const option = new Option('No saved recipients', '');
-        recipientSelect.add(option);
-        submitButton.disabled = true;
+async function loadRecipients(preselectedId = null) {
+    const customerId = customerSelect.value;
+    recipientSelect.disabled = true;
+    submitButton.disabled = true;
+
+    try {
+        const response = await fetch(`/customers/${customerId}/recipients`, {
+            headers: { Accept: 'application/json' },
+        });
+
+        if (!response.ok) {
+            throw new Error('Could not load saved recipients from the API.');
+        }
+
+        const recipients = await response.json();
+        if (customerSelect.value !== customerId) {
+            return;
+        }
+
+        currentRecipients = recipients;
+        recipientSelect.replaceChildren();
+
+        if (recipients.length === 0) {
+            recipientSelect.add(new Option('No saved recipients yet', ''));
+        } else {
+            for (const recipient of recipients) {
+                const option = new Option(`${recipient.name} · ${payoutMethodLabel(recipient.payoutMethod)}`, recipient.id);
+                option.selected = String(recipient.id) === String(preselectedId);
+                recipientSelect.add(option);
+            }
+        }
+
+        recipientSelect.disabled = false;
+        submitButton.disabled = recipients.length === 0;
+        setNotice('');
+    } catch (error) {
+        currentRecipients = [];
+        recipientSelect.replaceChildren(new Option('Recipients unavailable', ''));
+        setNotice(error.message, true);
+    } finally {
+        recipientSelect.disabled = false;
+    }
+}
+
+function updatePayoutFields() {
+    for (const section of document.querySelectorAll('.payout-fields')) {
+        const isActive = section.dataset.payoutMethod === payoutMethodSelect.value;
+        section.hidden = !isActive;
+
+        for (const input of section.querySelectorAll('input')) {
+            input.required = isActive && input.dataset.required === 'true';
+        }
+    }
+}
+
+function payoutDetails() {
+    if (payoutMethodSelect.value === 'BANK_TRANSFER') {
+        const details = {
+            bankName: document.querySelector('#bank-name').value.trim(),
+            accountName: document.querySelector('#account-name').value.trim(),
+            accountNumber: document.querySelector('#account-number').value.trim(),
+        };
+        const branchCode = document.querySelector('#branch-code').value.trim();
+        if (branchCode) {
+            details.branchCode = branchCode;
+        }
+        return details;
+    }
+
+    if (payoutMethodSelect.value === 'MOBILE_MONEY') {
+        return {
+            provider: document.querySelector('#mobile-provider').value.trim(),
+            phoneNumber: document.querySelector('#mobile-phone').value.trim(),
+        };
+    }
+
+    return {
+        pickupNetwork: document.querySelector('#pickup-network').value.trim(),
+        phoneNumber: document.querySelector('#pickup-phone').value.trim(),
+    };
+}
+
+async function saveRecipient() {
+    recipientMessage.textContent = '';
+    recipientMessage.classList.remove('error');
+    const name = document.querySelector('#recipient-name').value.trim();
+
+    if (!name) {
+        recipientMessage.textContent = 'Enter the recipient’s name.';
+        recipientMessage.classList.add('error');
         return;
     }
 
-    for (const recipient of customer.recipients) {
-        recipientSelect.add(new Option(recipient.name, recipient.id));
-    }
+    const saveButton = document.querySelector('#save-recipient');
+    saveButton.disabled = true;
 
-    submitButton.disabled = false;
+    try {
+        const response = await fetch(`/customers/${customerSelect.value}/recipients`, {
+            method: 'POST',
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name,
+                payoutMethod: payoutMethodSelect.value,
+                accountDetails: payoutDetails(),
+            }),
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+            const firstError = Object.values(result.errors ?? {}).flat()[0];
+            throw new Error(firstError ?? result.message ?? 'The recipient could not be saved.');
+        }
+
+        recipientEditor.hidden = true;
+        document.querySelector('#recipient-name').value = '';
+        setFormMessage(`${result.name} saved as a recipient.`);
+        await loadRecipients(result.id);
+        await loadTransfers();
+    } catch (error) {
+        recipientMessage.textContent = error.message;
+        recipientMessage.classList.add('error');
+    } finally {
+        saveButton.disabled = false;
+    }
 }
 
 function makeCell(className, text) {
@@ -73,8 +187,7 @@ function renderTransfers(transfers) {
 
     for (const transfer of transfers) {
         const row = document.createElement('tr');
-        const customer = customers[transfer.customerId];
-        const recipient = customer?.recipients.find((item) => item.id === transfer.recipientId);
+        const recipient = currentRecipients.find((item) => item.id === transfer.recipientId);
         const name = recipient?.name ?? `Recipient #${transfer.recipientId}`;
 
         const recipientCell = document.createElement('td');
@@ -152,6 +265,11 @@ async function loadTransfers() {
     }
 }
 
+async function loadCustomerData() {
+    await loadRecipients();
+    await loadTransfers();
+}
+
 async function checkHealth() {
     const dot = document.querySelector('#health-dot');
     const label = document.querySelector('#health-label');
@@ -188,12 +306,23 @@ async function cancelTransfer(id) {
 }
 
 customerSelect.addEventListener('change', () => {
-    updateRecipients();
-    loadTransfers();
+    recipientEditor.hidden = true;
+    loadCustomerData();
 });
 statusFilter.addEventListener('change', loadTransfers);
 amountInput.addEventListener('input', updateQuote);
 document.querySelector('#refresh-button').addEventListener('click', loadTransfers);
+document.querySelector('#show-recipient-editor').addEventListener('click', () => {
+    recipientMessage.textContent = '';
+    recipientMessage.classList.remove('error');
+    recipientEditor.hidden = !recipientEditor.hidden;
+    updatePayoutFields();
+});
+document.querySelector('#close-recipient-editor').addEventListener('click', () => {
+    recipientEditor.hidden = true;
+});
+payoutMethodSelect.addEventListener('change', updatePayoutFields);
+document.querySelector('#save-recipient').addEventListener('click', saveRecipient);
 
 document.querySelector('#transfer-form').addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -224,11 +353,11 @@ document.querySelector('#transfer-form').addEventListener('submit', async (event
     } catch (error) {
         setFormMessage(error.message, true);
     } finally {
-        submitButton.disabled = customers[customerSelect.value].recipients.length === 0;
+        submitButton.disabled = currentRecipients.length === 0;
     }
 });
 
-updateRecipients();
 updateQuote();
+updatePayoutFields();
 checkHealth();
-loadTransfers();
+loadCustomerData();
