@@ -22,7 +22,7 @@
         <main class="dashboard">
             <section class="intro-row">
                 <div>
-                    <p class="eyebrow">GRADUATE TRAINEE PRACTICAL <span>·</span> USD TRANSFERS</p>
+                    <p class="eyebrow">USD TRANSFERS</p>
                     <h1>Transfer overview</h1>
                     <p class="intro-copy">Create and track customer transfers to saved recipients.</p>
                 </div>
