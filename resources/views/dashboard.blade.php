@@ -15,7 +15,6 @@
             </a>
             <div class="topbar-right">
                 <span class="connection-pill"><span class="connection-dot" id="health-dot"></span><span id="health-label">Connecting to API</span></span>
-                <span class="user-chip" aria-label="Graduate trainee demo">GT</span>
             </div>
         </header>
 
@@ -153,7 +152,7 @@
                     <div class="empty-state" id="empty-state" hidden>
                         <span class="empty-icon">↗</span><strong>No transfers yet</strong><p>Create a transfer to see it here.</p>
                     </div>
-                    <div class="table-footer"><span><i class="live-dot"></i> Live API data</span><button id="refresh-button" type="button">↻ Refresh</button></div>
+                    <div class="table-footer"><span><i class="live-dot"></i><span id="refresh-status" aria-live="polite">Live API data</span></span><button id="refresh-button" type="button">↻ Refresh</button></div>
                 </article>
             </section>
 

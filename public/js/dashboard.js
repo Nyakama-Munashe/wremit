@@ -12,6 +12,8 @@ const recipientEditor = document.querySelector('#recipient-editor');
 const payoutMethodSelect = document.querySelector('#payout-method');
 const recipientMessage = document.querySelector('#recipient-message');
 const editRecipientButton = document.querySelector('#edit-recipient-trigger');
+const refreshButton = document.querySelector('#refresh-button');
+const refreshStatus = document.querySelector('#refresh-status');
 let currentRecipients = [];
 let editingRecipientId = null;
 
@@ -110,6 +112,7 @@ async function loadRecipients(preselectedId = null) {
     try {
         const response = await fetch(`/customers/${customerId}/recipients`, {
             headers: { Accept: 'application/json' },
+            cache: 'no-store',
         });
 
         if (!response.ok) {
@@ -118,7 +121,7 @@ async function loadRecipients(preselectedId = null) {
 
         const recipients = await response.json();
         if (customerSelect.value !== customerId) {
-            return;
+            return false;
         }
 
         currentRecipients = recipients;
@@ -138,11 +141,13 @@ async function loadRecipients(preselectedId = null) {
         submitButton.disabled = recipients.length === 0;
         updateRecipientActions();
         setNotice('');
+        return true;
     } catch (error) {
         currentRecipients = [];
         recipientSelect.replaceChildren(new Option('Recipients unavailable', ''));
         updateRecipientActions();
         setNotice(error.message, true);
+        return false;
     } finally {
         recipientSelect.disabled = false;
     }
@@ -294,6 +299,7 @@ async function fetchTransfers(customerId, status = '') {
     const query = status ? `?status=${encodeURIComponent(status)}` : '';
     const response = await fetch(`/customers/${customerId}/transfers${query}`, {
         headers: { Accept: 'application/json' },
+        cache: 'no-store',
     });
 
     if (!response.ok) {
@@ -307,10 +313,14 @@ async function loadTransfers() {
     const customerId = customerSelect.value;
 
     try {
-        const [allTransfers, visibleTransfers] = await Promise.all([
-            fetchTransfers(customerId),
-            statusFilter.value ? fetchTransfers(customerId, statusFilter.value) : fetchTransfers(customerId),
-        ]);
+        const allTransfers = await fetchTransfers(customerId);
+        const visibleTransfers = statusFilter.value
+            ? await fetchTransfers(customerId, statusFilter.value)
+            : allTransfers;
+
+        if (customerSelect.value !== customerId) {
+            return false;
+        }
 
         const totalSent = allTransfers.reduce((sum, transfer) => sum + amountToCents(transfer.amount), 0);
         const totalFees = allTransfers.reduce((sum, transfer) => sum + amountToCents(transfer.fee), 0);
@@ -320,9 +330,11 @@ async function loadTransfers() {
         document.querySelector('#metric-pending').textContent = allTransfers.filter((transfer) => transfer.status === 'PENDING').length;
         renderTransfers(visibleTransfers);
         setNotice('');
+        return true;
     } catch (error) {
         renderTransfers([]);
         setNotice(error.message, true);
+        return false;
     }
 }
 
@@ -336,14 +348,52 @@ async function checkHealth() {
     const label = document.querySelector('#health-label');
 
     try {
-        const response = await fetch('/health', { headers: { Accept: 'application/json' } });
+        const response = await fetch('/health', { headers: { Accept: 'application/json' }, cache: 'no-store' });
         const result = await response.json();
         dot.classList.toggle('online', response.ok && result.status === 'ok');
         dot.classList.toggle('offline', !response.ok);
         label.textContent = response.ok ? 'API connected' : 'API unavailable';
+        return response.ok && result.status === 'ok';
     } catch {
+        dot.classList.remove('online');
         dot.classList.add('offline');
         label.textContent = 'API unavailable';
+        return false;
+    }
+}
+
+async function refreshDashboard() {
+    if (refreshButton.disabled) {
+        return;
+    }
+
+    const customerId = customerSelect.value;
+    refreshButton.disabled = true;
+    refreshButton.textContent = 'Refreshing…';
+    refreshStatus.textContent = 'Refreshing live data';
+
+    try {
+        const [recipientsLoaded, transfersLoaded, apiAvailable] = await Promise.all([
+            loadRecipients(),
+            loadTransfers(),
+            checkHealth(),
+        ]);
+
+        if (customerSelect.value !== customerId) {
+            return;
+        }
+
+        if (recipientsLoaded && transfersLoaded && apiAvailable) {
+            const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date());
+            refreshStatus.textContent = `Updated at ${time}`;
+        } else {
+            refreshStatus.textContent = 'Refresh incomplete';
+        }
+    } catch {
+        refreshStatus.textContent = 'Refresh failed';
+    } finally {
+        refreshButton.disabled = false;
+        refreshButton.textContent = '↻ Refresh';
     }
 }
 
@@ -368,6 +418,7 @@ async function cancelTransfer(id) {
 
 customerSelect.addEventListener('change', () => {
     resetRecipientEditor();
+    refreshStatus.textContent = 'Live API data';
     loadCustomerData();
 });
 recipientSelect.addEventListener('change', () => {
@@ -378,7 +429,7 @@ recipientSelect.addEventListener('change', () => {
 });
 statusFilter.addEventListener('change', loadTransfers);
 amountInput.addEventListener('input', updateQuote);
-document.querySelector('#refresh-button').addEventListener('click', loadTransfers);
+refreshButton.addEventListener('click', refreshDashboard);
 document.querySelector('#show-recipient-editor').addEventListener('click', openNewRecipientEditor);
 editRecipientButton.addEventListener('click', openEditRecipientEditor);
 document.querySelector('#close-recipient-editor').addEventListener('click', resetRecipientEditor);
@@ -422,3 +473,15 @@ updateQuote();
 updatePayoutFields();
 checkHealth();
 loadCustomerData();
+
+window.setInterval(() => {
+    if (!document.hidden) {
+        checkHealth();
+    }
+}, 30000);
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        checkHealth();
+    }
+});
