@@ -76,7 +76,7 @@ class RecipientManagementTest extends TestCase
     {
         $customer = Customer::factory()->create();
 
-        $this->postJson('/customers/'.$customer->id.'/recipients', [
+        $response = $this->postJson('/customers/'.$customer->id.'/recipients', [
             'name' => 'Sample Recipient',
             'payoutMethod' => 'BANK_TRANSFER',
             'accountDetails' => [
@@ -84,8 +84,13 @@ class RecipientManagementTest extends TestCase
                 'accountName' => 'Sample Recipient',
                 'accountNumber' => '12',
             ],
-        ])->assertBadRequest()
-            ->assertJsonPath('errors.accountDetails.accountNumber.0', 'The account details.account number field format is invalid.');
+        ]);
+
+        $response->assertBadRequest();
+        $this->assertSame(
+            'The account details.account number field format is invalid.',
+            $response->json('errors')['accountDetails.accountNumber'][0],
+        );
 
         $this->assertDatabaseCount('recipients', 0);
     }

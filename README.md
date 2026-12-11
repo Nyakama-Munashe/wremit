@@ -80,7 +80,7 @@ Run the Python query command in the database section to show all three report re
 
 ## Database and reports
 
-`schema.sql` is a standalone SQLite schema with sample rows. The Laravel migration and seeder create the same transfer-service tables and sample data when the API starts. A composite foreign key ensures a transfer's recipient belongs to that transfer's customer. The transfer amount and status are also constrained in the database.
+`schema.sql` is a standalone SQLite schema with sample rows. The Laravel migration and seeder create the same transfer-service tables and sample data when the API starts. A composite foreign key ensures a transfer's recipient belongs to that transfer's customer. Database constraints enforce the transfer amount, status, and cent-accurate equality between total, amount, and fee.
 
 `queries.sql` contains the three requested reports. To print their results against the locally seeded database using Python's built-in SQLite driver:
 

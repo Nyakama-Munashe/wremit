@@ -43,4 +43,24 @@ class TransferCancellationTest extends TestCase
             'status' => 'PAID',
         ]);
     }
+
+    public function test_cancelling_an_already_cancelled_transfer_returns_409_and_keeps_it_cancelled(): void
+    {
+        $customer = Customer::factory()->create();
+        $recipient = Recipient::factory()->for($customer)->create();
+        $transfer = Transfer::factory()->for($customer)->for($recipient)->create(['status' => 'PENDING']);
+
+        $this->patchJson('/transfers/'.$transfer->id.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('status', 'CANCELLED');
+
+        $this->patchJson('/transfers/'.$transfer->id.'/cancel')
+            ->assertConflict()
+            ->assertJsonPath('message', 'Only pending transfers can be cancelled.');
+
+        $this->assertDatabaseHas('transfers', [
+            'id' => $transfer->id,
+            'status' => 'CANCELLED',
+        ]);
+    }
 }

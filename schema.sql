@@ -27,7 +27,7 @@ CREATE TABLE transfers (
     recipient_id INTEGER NOT NULL,
     amount DECIMAL(10, 2) NOT NULL CHECK (amount BETWEEN 10.00 AND 1000.00),
     fee DECIMAL(10, 2) NOT NULL CHECK (fee >= 2.00),
-    total DECIMAL(10, 2) NOT NULL CHECK (total >= amount + fee - 0.001),
+    total DECIMAL(10, 2) NOT NULL CHECK (ROUND(total * 100) = ROUND((amount + fee) * 100)),
     status TEXT NOT NULL CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE,
