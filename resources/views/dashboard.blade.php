@@ -76,39 +76,41 @@
                                 <button class="add-recipient-trigger" id="show-recipient-editor" type="button">＋ Add recipient</button>
                             </div>
                         </div>
-                        <select id="recipient-select" required></select>
+                        <select id="recipient-select" required>
+                            <option value="" selected disabled>Choose a saved recipient</option>
+                        </select>
 
                         <section class="recipient-editor" id="recipient-editor" hidden aria-label="Add or edit a saved recipient">
                             <div class="recipient-editor-heading"><strong id="recipient-editor-title">New recipient</strong><button type="button" id="close-recipient-editor" aria-label="Close recipient form">×</button></div>
                             <label class="field-label" for="recipient-name">Recipient name</label>
-                            <input class="detail-input" id="recipient-name" type="text" maxlength="255" placeholder="Full name" autocomplete="name" required>
+                            <input class="detail-input" id="recipient-name" type="text" maxlength="255" placeholder="Full name" autocomplete="name" required disabled>
                             <label class="field-label" for="payout-method">Payout method</label>
-                            <select class="detail-select" id="payout-method">
+                            <select class="detail-select" id="payout-method" disabled>
                                 <option value="BANK_TRANSFER">Bank transfer</option>
                                 <option value="MOBILE_MONEY">Mobile money</option>
                                 <option value="CASH_PICKUP">Cash pickup</option>
                             </select>
                             <div class="payout-fields" data-payout-method="BANK_TRANSFER">
                                 <label class="field-label" for="bank-name">Bank name</label>
-                                <input class="detail-input" id="bank-name" data-required="true" type="text" maxlength="120" placeholder="Bank">
+                                <input class="detail-input" id="bank-name" data-required="true" type="text" maxlength="120" placeholder="Bank" disabled>
                                 <label class="field-label" for="account-name">Account name</label>
-                                <input class="detail-input" id="account-name" data-required="true" type="text" maxlength="120" placeholder="Name on account">
+                                <input class="detail-input" id="account-name" data-required="true" type="text" maxlength="120" placeholder="Name on account" disabled>
                                 <label class="field-label" for="account-number">Account number</label>
-                                <input class="detail-input" id="account-number" data-required="true" type="text" maxlength="64" placeholder="Account number">
+                                <input class="detail-input" id="account-number" data-required="true" type="text" maxlength="64" placeholder="Account number" disabled>
                                 <label class="field-label" for="branch-code">Branch code <span class="optional-label">OPTIONAL</span></label>
-                                <input class="detail-input" id="branch-code" type="text" maxlength="64" placeholder="Branch code">
+                                <input class="detail-input" id="branch-code" type="text" maxlength="64" placeholder="Branch code" disabled>
                             </div>
                             <div class="payout-fields" data-payout-method="MOBILE_MONEY" hidden>
                                 <label class="field-label" for="mobile-provider">Mobile money provider</label>
-                                <input class="detail-input" id="mobile-provider" data-required="true" type="text" maxlength="120" placeholder="Provider">
+                                <input class="detail-input" id="mobile-provider" data-required="true" type="text" maxlength="120" placeholder="Provider" disabled>
                                 <label class="field-label" for="mobile-phone">Phone number</label>
-                                <input class="detail-input" id="mobile-phone" data-required="true" type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567">
+                                <input class="detail-input" id="mobile-phone" data-required="true" type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567" disabled>
                             </div>
                             <div class="payout-fields" data-payout-method="CASH_PICKUP" hidden>
                                 <label class="field-label" for="pickup-network">Pickup network</label>
-                                <input class="detail-input" id="pickup-network" data-required="true" type="text" maxlength="120" placeholder="Pickup provider">
+                                <input class="detail-input" id="pickup-network" data-required="true" type="text" maxlength="120" placeholder="Pickup provider" disabled>
                                 <label class="field-label" for="pickup-phone">Phone number</label>
-                                <input class="detail-input" id="pickup-phone" data-required="true" type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567">
+                                <input class="detail-input" id="pickup-phone" data-required="true" type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567" disabled>
                             </div>
                             <p class="recipient-help" id="recipient-help" hidden>For privacy, saved payout details are not shown here. Enter the details again to replace them.</p>
                             <button class="save-recipient-button" id="save-recipient" type="button">Save recipient</button>

@@ -58,7 +58,7 @@ function updateRecipientActions() {
 
 function resetRecipientEditor() {
     editingRecipientId = null;
-    recipientEditor.hidden = true;
+    setRecipientEditorOpen(false);
     document.querySelector('#recipient-editor-title').textContent = 'New recipient';
     document.querySelector('#recipient-help').hidden = true;
     document.querySelector('#recipient-name').value = '';
@@ -76,7 +76,7 @@ function resetRecipientEditor() {
 
 function openNewRecipientEditor() {
     resetRecipientEditor();
-    recipientEditor.hidden = false;
+    setRecipientEditorOpen(true);
     updatePayoutFields();
 }
 
@@ -99,8 +99,16 @@ function openEditRecipientEditor() {
         input.value = '';
     }
 
-    recipientEditor.hidden = false;
+    setRecipientEditorOpen(true);
     updatePayoutFields();
+}
+
+function setRecipientEditorOpen(isOpen) {
+    recipientEditor.hidden = !isOpen;
+
+    for (const control of recipientEditor.querySelectorAll('input, select')) {
+        control.disabled = !isOpen;
+    }
 }
 
 async function loadRecipients(preselectedId = null) {
@@ -130,6 +138,11 @@ async function loadRecipients(preselectedId = null) {
         if (recipients.length === 0) {
             recipientSelect.add(new Option('No saved recipients yet', ''));
         } else {
+            const placeholder = new Option('Choose a saved recipient', '');
+            placeholder.disabled = true;
+            placeholder.selected = true;
+            recipientSelect.add(placeholder);
+
             for (const recipient of recipients) {
                 const option = new Option(`${recipient.name} · ${payoutMethodLabel(recipient.payoutMethod)}`, recipient.id);
                 option.selected = String(recipient.id) === String(preselectedId);
@@ -138,7 +151,7 @@ async function loadRecipients(preselectedId = null) {
         }
 
         recipientSelect.disabled = false;
-        submitButton.disabled = recipients.length === 0;
+        submitButton.disabled = !recipientSelect.value;
         updateRecipientActions();
         setNotice('');
         return true;
@@ -159,7 +172,7 @@ function updatePayoutFields() {
         section.hidden = !isActive;
 
         for (const input of section.querySelectorAll('input')) {
-            input.required = isActive && input.dataset.required === 'true';
+            input.required = !recipientEditor.hidden && isActive && input.dataset.required === 'true';
         }
     }
 }
@@ -425,6 +438,7 @@ recipientSelect.addEventListener('change', () => {
     if (editingRecipientId !== null) {
         resetRecipientEditor();
     }
+    submitButton.disabled = !recipientSelect.value;
     updateRecipientActions();
 });
 statusFilter.addEventListener('change', loadTransfers);
@@ -439,6 +453,12 @@ document.querySelector('#save-recipient').addEventListener('click', saveRecipien
 document.querySelector('#transfer-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     setFormMessage('');
+
+    if (!recipientEditor.hidden) {
+        setFormMessage('Save or close the recipient editor before creating a transfer.', true);
+        return;
+    }
+
     submitButton.disabled = true;
 
     try {
@@ -465,7 +485,7 @@ document.querySelector('#transfer-form').addEventListener('submit', async (event
     } catch (error) {
         setFormMessage(error.message, true);
     } finally {
-        submitButton.disabled = currentRecipients.length === 0;
+        submitButton.disabled = !recipientSelect.value || currentRecipients.length === 0;
     }
 });
 

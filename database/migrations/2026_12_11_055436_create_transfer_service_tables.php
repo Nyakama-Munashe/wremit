@@ -1,55 +1,50 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement(<<<'SQL'
-            CREATE TABLE customers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name VARCHAR(255) NOT NULL,
-                email VARCHAR(255) NOT NULL UNIQUE,
-                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )
-        SQL);
+        Schema::create('customers', function (Blueprint $table): void {
+            $table->id();
+            $table->string('name');
+            $table->string('email')->unique();
+            $table->timestamp('created_at')->useCurrent();
+        });
 
-        DB::statement(<<<'SQL'
-            CREATE TABLE recipients (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                customer_id INTEGER NOT NULL,
-                name VARCHAR(255) NOT NULL,
-                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE (customer_id, id),
-                FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE
-            )
-        SQL);
+        Schema::create('recipients', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
+            $table->string('name');
+            $table->timestamp('created_at')->useCurrent();
+            $table->unique(['customer_id', 'id']);
+        });
 
-        DB::statement(<<<'SQL'
-            CREATE TABLE transfers (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                customer_id INTEGER NOT NULL,
-                recipient_id INTEGER NOT NULL,
-                amount DECIMAL(10, 2) NOT NULL CHECK (amount BETWEEN 10.00 AND 1000.00),
-                fee DECIMAL(10, 2) NOT NULL CHECK (fee >= 2.00),
-                total DECIMAL(10, 2) NOT NULL CHECK (total >= amount + fee - 0.001),
-                status VARCHAR(10) NOT NULL CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')),
-                created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE,
-                FOREIGN KEY (customer_id, recipient_id) REFERENCES recipients (customer_id, id) ON DELETE CASCADE
-            )
-        SQL);
-
-        DB::statement('CREATE INDEX transfers_status_created_at_index ON transfers (status, created_at)');
-        DB::statement('CREATE INDEX transfers_customer_created_at_index ON transfers (customer_id, created_at)');
+        Schema::create('transfers', function (Blueprint $table): void {
+            $table->id();
+            $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('recipient_id');
+            $table->decimal('amount', 10, 2);
+            $table->decimal('fee', 10, 2);
+            $table->decimal('total', 10, 2);
+            $table->string('status', 10);
+            $table->timestamp('created_at')->useCurrent();
+            $table->foreign(['customer_id', 'recipient_id'], 'transfers_recipient_customer_foreign')
+                ->references(['customer_id', 'id'])
+                ->on('recipients')
+                ->cascadeOnDelete();
+            $table->index(['status', 'created_at']);
+            $table->index(['customer_id', 'created_at']);
+        });
     }
 
     public function down(): void
     {
-        DB::statement('DROP TABLE IF EXISTS transfers');
-        DB::statement('DROP TABLE IF EXISTS recipients');
-        DB::statement('DROP TABLE IF EXISTS customers');
+        Schema::dropIfExists('transfers');
+        Schema::dropIfExists('recipients');
+        Schema::dropIfExists('customers');
     }
 };
