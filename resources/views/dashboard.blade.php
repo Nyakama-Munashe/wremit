@@ -11,8 +11,7 @@
     <div class="app-shell">
         <header class="topbar">
             <a class="brand" href="/" aria-label="Wiremit home">
-                <span class="brand-mark">W</span>
-                <span class="brand-copy"><strong>wiremit</strong><small>TRANSFER CONSOLE</small></span>
+                <img class="brand-logo" src="{{ asset('images/wiremit-logo.svg') }}" alt="Wiremit, official payments partner">
             </a>
             <div class="topbar-right">
                 <span class="connection-pill"><span class="connection-dot" id="health-dot"></span><span id="health-label">Connecting to API</span></span>
