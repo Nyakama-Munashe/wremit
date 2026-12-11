@@ -11,7 +11,9 @@ const submitButton = document.querySelector('#submit-button');
 const recipientEditor = document.querySelector('#recipient-editor');
 const payoutMethodSelect = document.querySelector('#payout-method');
 const recipientMessage = document.querySelector('#recipient-message');
+const editRecipientButton = document.querySelector('#edit-recipient-trigger');
 let currentRecipients = [];
+let editingRecipientId = null;
 
 function amountToCents(value) {
     const [dollars = '0', cents = ''] = String(value).split('.');
@@ -48,10 +50,62 @@ function payoutMethodLabel(method) {
     }[method] ?? method;
 }
 
+function updateRecipientActions() {
+    editRecipientButton.disabled = !currentRecipients.some((recipient) => String(recipient.id) === recipientSelect.value);
+}
+
+function resetRecipientEditor() {
+    editingRecipientId = null;
+    recipientEditor.hidden = true;
+    document.querySelector('#recipient-editor-title').textContent = 'New recipient';
+    document.querySelector('#recipient-help').hidden = true;
+    document.querySelector('#recipient-name').value = '';
+    payoutMethodSelect.value = 'BANK_TRANSFER';
+    document.querySelector('#save-recipient').textContent = 'Save recipient';
+    recipientMessage.textContent = '';
+    recipientMessage.classList.remove('error');
+
+    for (const input of document.querySelectorAll('.payout-fields input')) {
+        input.value = '';
+    }
+
+    updatePayoutFields();
+}
+
+function openNewRecipientEditor() {
+    resetRecipientEditor();
+    recipientEditor.hidden = false;
+    updatePayoutFields();
+}
+
+function openEditRecipientEditor() {
+    const recipient = currentRecipients.find((item) => String(item.id) === recipientSelect.value);
+    if (!recipient) {
+        return;
+    }
+
+    editingRecipientId = recipient.id;
+    document.querySelector('#recipient-editor-title').textContent = `Edit payout: ${recipient.name}`;
+    document.querySelector('#recipient-help').hidden = false;
+    document.querySelector('#recipient-name').value = recipient.name;
+    payoutMethodSelect.value = recipient.payoutMethod;
+    document.querySelector('#save-recipient').textContent = 'Update recipient';
+    recipientMessage.textContent = '';
+    recipientMessage.classList.remove('error');
+
+    for (const input of document.querySelectorAll('.payout-fields input')) {
+        input.value = '';
+    }
+
+    recipientEditor.hidden = false;
+    updatePayoutFields();
+}
+
 async function loadRecipients(preselectedId = null) {
     const customerId = customerSelect.value;
     recipientSelect.disabled = true;
     submitButton.disabled = true;
+    editRecipientButton.disabled = true;
 
     try {
         const response = await fetch(`/customers/${customerId}/recipients`, {
@@ -82,10 +136,12 @@ async function loadRecipients(preselectedId = null) {
 
         recipientSelect.disabled = false;
         submitButton.disabled = recipients.length === 0;
+        updateRecipientActions();
         setNotice('');
     } catch (error) {
         currentRecipients = [];
         recipientSelect.replaceChildren(new Option('Recipients unavailable', ''));
+        updateRecipientActions();
         setNotice(error.message, true);
     } finally {
         recipientSelect.disabled = false;
@@ -142,11 +198,17 @@ async function saveRecipient() {
     }
 
     const saveButton = document.querySelector('#save-recipient');
+    const customerId = customerSelect.value;
+    const recipientId = editingRecipientId;
+    const isEditing = recipientId !== null;
     saveButton.disabled = true;
 
     try {
-        const response = await fetch(`/customers/${customerSelect.value}/recipients`, {
-            method: 'POST',
+        const endpoint = isEditing
+            ? `/customers/${customerId}/recipients/${recipientId}`
+            : `/customers/${customerId}/recipients`;
+        const response = await fetch(endpoint, {
+            method: isEditing ? 'PUT' : 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 name,
@@ -161,9 +223,8 @@ async function saveRecipient() {
             throw new Error(firstError ?? result.message ?? 'The recipient could not be saved.');
         }
 
-        recipientEditor.hidden = true;
-        document.querySelector('#recipient-name').value = '';
-        setFormMessage(`${result.name} saved as a recipient.`);
+        resetRecipientEditor();
+        setFormMessage(isEditing ? `${result.name} payout details updated.` : `${result.name} saved as a recipient.`);
         await loadRecipients(result.id);
         await loadTransfers();
     } catch (error) {
@@ -306,21 +367,21 @@ async function cancelTransfer(id) {
 }
 
 customerSelect.addEventListener('change', () => {
-    recipientEditor.hidden = true;
+    resetRecipientEditor();
     loadCustomerData();
+});
+recipientSelect.addEventListener('change', () => {
+    if (editingRecipientId !== null) {
+        resetRecipientEditor();
+    }
+    updateRecipientActions();
 });
 statusFilter.addEventListener('change', loadTransfers);
 amountInput.addEventListener('input', updateQuote);
 document.querySelector('#refresh-button').addEventListener('click', loadTransfers);
-document.querySelector('#show-recipient-editor').addEventListener('click', () => {
-    recipientMessage.textContent = '';
-    recipientMessage.classList.remove('error');
-    recipientEditor.hidden = !recipientEditor.hidden;
-    updatePayoutFields();
-});
-document.querySelector('#close-recipient-editor').addEventListener('click', () => {
-    recipientEditor.hidden = true;
-});
+document.querySelector('#show-recipient-editor').addEventListener('click', openNewRecipientEditor);
+editRecipientButton.addEventListener('click', openEditRecipientEditor);
+document.querySelector('#close-recipient-editor').addEventListener('click', resetRecipientEditor);
 payoutMethodSelect.addEventListener('change', updatePayoutFields);
 document.querySelector('#save-recipient').addEventListener('click', saveRecipient);
 

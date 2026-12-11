@@ -10,3 +10,5 @@
 .brand{gap:0}.brand-logo{display:block;width:238px;max-height:70px;height:auto;object-fit:contain}@media(max-width:420px){.brand-logo{width:195px}}
 
 .content-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.create-panel{grid-column:span 1}.transfers-panel{grid-column:span 3}@media(max-width:1000px){.content-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}}@media(max-width:760px){.content-grid{grid-template-columns:1fr;gap:18px}.create-panel,.transfers-panel{grid-column:auto}}
+
+.recipient-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.edit-recipient-trigger{border:0;background:transparent;color:#bac5bd;font-size:10px;padding:3px 0 8px;cursor:pointer}.edit-recipient-trigger:hover{color:#fff}.edit-recipient-trigger:disabled{opacity:.4;cursor:not-allowed}.recipient-help{margin:0 0 12px;color:#9ba89f;font-size:10px;line-height:1.5}@media(max-width:420px){.recipient-actions{gap:6px}.edit-recipient-trigger{font-size:9px}}

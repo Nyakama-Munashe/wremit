@@ -72,14 +72,17 @@
                     <form id="transfer-form">
                         <div class="recipient-select-heading">
                             <label class="field-label" for="recipient-select">Saved recipient</label>
-                            <button class="add-recipient-trigger" id="show-recipient-editor" type="button">＋ Add recipient</button>
+                            <div class="recipient-actions">
+                                <button class="edit-recipient-trigger" id="edit-recipient-trigger" type="button" disabled>Edit payout</button>
+                                <button class="add-recipient-trigger" id="show-recipient-editor" type="button">＋ Add recipient</button>
+                            </div>
                         </div>
                         <select id="recipient-select" required></select>
 
-                        <section class="recipient-editor" id="recipient-editor" hidden aria-label="Add a saved recipient">
-                            <div class="recipient-editor-heading"><strong>New recipient</strong><button type="button" id="close-recipient-editor" aria-label="Close recipient form">×</button></div>
+                        <section class="recipient-editor" id="recipient-editor" hidden aria-label="Add or edit a saved recipient">
+                            <div class="recipient-editor-heading"><strong id="recipient-editor-title">New recipient</strong><button type="button" id="close-recipient-editor" aria-label="Close recipient form">×</button></div>
                             <label class="field-label" for="recipient-name">Recipient name</label>
-                            <input class="detail-input" id="recipient-name" type="text" maxlength="255" placeholder="Full name" autocomplete="name">
+                            <input class="detail-input" id="recipient-name" type="text" maxlength="255" placeholder="Full name" autocomplete="name" required>
                             <label class="field-label" for="payout-method">Payout method</label>
                             <select class="detail-select" id="payout-method">
                                 <option value="BANK_TRANSFER">Bank transfer</option>
@@ -108,6 +111,7 @@
                                 <label class="field-label" for="pickup-phone">Phone number</label>
                                 <input class="detail-input" id="pickup-phone" data-required="true" type="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+263771234567">
                             </div>
+                            <p class="recipient-help" id="recipient-help" hidden>For privacy, saved payout details are not shown here. Enter the details again to replace them.</p>
                             <button class="save-recipient-button" id="save-recipient" type="button">Save recipient</button>
                             <p class="recipient-message" id="recipient-message" aria-live="polite"></p>
                         </section>

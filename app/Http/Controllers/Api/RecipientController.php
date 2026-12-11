@@ -41,4 +41,21 @@ class RecipientController extends Controller
             'payoutMethod' => $recipient->payout_method,
         ], 201);
     }
+
+    public function update(StoreRecipientRequest $request, Customer $customer, Recipient $recipient): JsonResponse
+    {
+        $validated = $request->validated();
+        $recipient->update([
+            'name' => $validated['name'],
+            'payout_method' => $validated['payoutMethod'],
+            'account_details' => $validated['accountDetails'],
+        ]);
+
+        return response()->json([
+            'id' => $recipient->id,
+            'customerId' => $recipient->customer_id,
+            'name' => $recipient->name,
+            'payoutMethod' => $recipient->payout_method,
+        ]);
+    }
 }
