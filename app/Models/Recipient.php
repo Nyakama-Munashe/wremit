@@ -17,10 +17,12 @@ class Recipient extends Model
 
     protected $fillable = ['customer_id', 'name', 'payout_method', 'account_details'];
 
+    protected $hidden = ['account_details'];
+
     protected function casts(): array
     {
         return [
-            'account_details' => 'array',
+            'account_details' => 'encrypted:array',
         ];
     }
 

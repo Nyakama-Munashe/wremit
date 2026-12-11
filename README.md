@@ -20,7 +20,7 @@ php artisan migrate --seed
 php artisan serve
 ```
 
-The API is available at `http://127.0.0.1:8000`. The seeder adds three sample customers, four recipients, and ten transfers. It is safe to run more than once.
+The API and transfer dashboard are available at `http://127.0.0.1:8000`. The seeder adds three sample customers, four recipients, and ten transfers. It is safe to run more than once.
 
 ## Run tests
 
@@ -41,7 +41,11 @@ All responses are JSON. Transfer amounts are decimal strings with up to two frac
 | POST | `/transfers` | Creates a `PENDING` transfer. Body: `customerId`, `recipientId`, `amount`. |
 | GET | `/transfers/{id}` | Returns one transfer or `404`. |
 | PATCH | `/transfers/{id}/cancel` | Changes a pending transfer to `CANCELLED`. |
+| GET | `/customers/{id}/recipients` | Lists the customer's saved recipients without payout account details. |
+| POST | `/customers/{id}/recipients` | Saves a recipient with a payout method and validated account details. |
 | GET | `/customers/{id}/transfers` | Lists newest first; optional `?status=PENDING` filter. |
+
+The dashboard's **Add recipient** form supports bank transfer, mobile money, and cash pickup. In the Laravel app, payout account details are encrypted at rest with `APP_KEY` and excluded from serialized model/API output. Keep the same application key when reopening an existing local database; changing it prevents Laravel from decrypting previously saved recipient details.
 
 Example request:
 

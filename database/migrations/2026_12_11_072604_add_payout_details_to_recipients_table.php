@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::table('recipients', function (Blueprint $table): void {
             $table->string('payout_method')->nullable();
-            $table->json('account_details')->nullable();
+            $table->text('account_details')->nullable();
         });
     }
 
